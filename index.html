@@ -6,7 +6,7 @@
   <title>Evolving creatures</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Recursive:slnt,wght,CASL,CRSV,MONO@-15..0,300..1000,0..1,0..1,0..1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="web/style.css">
 </head>
 <body>
@@ -44,14 +44,14 @@
       <label>Random seed <input type="number" id="seed" min="1" step="1" value="1"></label>
       <label class="check"><input type="checkbox" id="sensors" checked> Brains can feel (touch, tilt, speed)</label>
       <label class="check"><input type="checkbox" id="structural" checked> Bodies can evolve</label>
-      <button id="reset">Start over with these settings</button>
+      <button id="reset">Start over</button>
       <p class="hint">Changing these starts a new population from scratch.</p>
     </section>
 
     <section class="panel progress" aria-labelledby="progress-h">
       <h2 id="progress-h">Progress</h2>
       <canvas id="chart" aria-label="Best and median score per generation" role="img"></canvas>
-      <p class="legend"><span class="swatch best"></span> best <span class="swatch median"></span> median of the generation</p>
+      <p class="legend"><span class="swatch best"></span>best <span class="swatch median"></span>median of the generation</p>
     </section>
 
     <section class="panel records" aria-labelledby="records-h">
@@ -60,7 +60,7 @@
       <ol id="records" class="creature-list"></ol>
       <h2>Saved creatures</h2>
       <div class="row">
-        <button id="save">Save the creature on screen</button>
+        <button id="save">Save this creature</button>
         <button id="import">Import</button>
         <input type="file" id="import-file" accept="application/json" hidden>
       </div>

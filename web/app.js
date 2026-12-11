@@ -128,6 +128,26 @@ function advanceReplay(dtReal) {
 }
 
 // ---------- drawing the world
+// The world is a sheet of engineering graph paper. Creatures are drawn like
+// anatomy diagrams: ivory bones outlined in ink, red muscles that thicken as
+// they contract, and joints that fill in black while they grip the ground.
+// The rest of the generation is faint pencil behind the leader.
+
+const C = {
+  paper: '#e8efe2',
+  gridMinor: 'rgba(120, 160, 110, 0.18)',
+  gridMajor: 'rgba(110, 150, 100, 0.38)',
+  ink: '#1d2b47',
+  inkSoft: '#4d5b70',
+  pencil: 'rgba(29, 43, 71, 0.13)',
+  muscle: '#c23d44',
+  muscleDeep: '#7f1d25',
+  bone: '#f5efdd',
+  soil: '#cdb48a',
+  soilHatch: 'rgba(110, 80, 40, 0.35)',
+};
+const HAND = '"Recursive", system-ui, sans-serif';
+const handFont = (px, dpr, weight = 600) => `${weight} ${px * dpr}px ${HAND}`;
 
 const world = $('world');
 const wctx = world.getContext('2d');
@@ -152,9 +172,10 @@ function drawWorld() {
   const W = world.width;
   const H = world.height;
   const ctx = wctx;
+  ctx.font = handFont(13, dpr); // Recursive's casual axis can't be set on canvas; the sans cut reads fine
   const r = state.replay;
   const terrain = r ? r.sims[0].terrain : terrainFor('walk');
-  const ppm = H / 3.4;
+  const ppm = H / 2.7;
   const main = r?.main;
   if (main) {
     const k = reduceMotion ? 1 : 0.08;
@@ -162,112 +183,211 @@ function drawWorld() {
     state.camY += (terrain.height(state.camX) - state.camY) * k;
   }
   const originX = W * 0.42;
-  const originY = H * 0.8;
+  const originY = H * 0.76;
   const sx = (x) => originX + (x - state.camX) * ppm;
   const sy = (y) => originY - (y - state.camY) * ppm;
+  const x0 = state.camX - originX / ppm;
+  const x1 = state.camX + (W - originX) / ppm;
+  const yTop = state.camY + originY / ppm;
+  const yBot = state.camY - (H - originY) / ppm;
 
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#bcd9e4');
-  sky.addColorStop(1, '#eef4f1');
-  ctx.fillStyle = sky;
+  // graph paper, fixed to the world so it slides past as the camera follows
+  ctx.fillStyle = C.paper;
   ctx.fillRect(0, 0, W, H);
+  const step = 0.2;
+  ctx.lineWidth = dpr;
+  for (let i = Math.floor(x0 / step); i * step <= x1; i++) {
+    const px = Math.round(sx(i * step)) + 0.5;
+    ctx.strokeStyle = i % 5 === 0 ? C.gridMajor : C.gridMinor;
+    ctx.beginPath();
+    ctx.moveTo(px, 0);
+    ctx.lineTo(px, H);
+    ctx.stroke();
+  }
+  for (let i = Math.floor(yBot / step); i * step <= yTop; i++) {
+    const py = Math.round(sy(i * step)) + 0.5;
+    ctx.strokeStyle = i % 5 === 0 ? C.gridMajor : C.gridMinor;
+    ctx.beginPath();
+    ctx.moveTo(0, py);
+    ctx.lineTo(W, py);
+    ctx.stroke();
+  }
+
+  // ground: a soil cross-section with ink hatching under a heavy ink line
+  const surface = [];
+  for (let px = -4; px <= W + 4; px += 4) {
+    const x = x0 + (px / W) * (x1 - x0);
+    surface.push([px, sy(terrain.height(x))]);
+  }
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-4, H);
+  for (const [px, py] of surface) ctx.lineTo(px, py);
+  ctx.lineTo(W + 4, H);
+  ctx.closePath();
+  ctx.fillStyle = C.soil;
+  ctx.fill();
+  ctx.clip();
+  ctx.strokeStyle = C.soilHatch;
+  ctx.lineWidth = 1.2 * dpr;
+  const hatch = 0.12;
+  for (let i = Math.floor((x0 - 2) / hatch); i * hatch <= x1 + 2; i++) {
+    const px = sx(i * hatch);
+    ctx.beginPath();
+    ctx.moveTo(px, H);
+    ctx.lineTo(px + H, 0);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = 2.5 * dpr;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  surface.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.stroke();
+
+  // survey stakes: a tick every metre, a flagged stake every five
+  ctx.textAlign = 'left';
+  for (let m = Math.ceil(x0); m <= x1; m++) {
+    const gx = sx(m);
+    const gy = sy(terrain.height(m));
+    const big = m % 5 === 0;
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = (big ? 2 : 1.5) * dpr;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy + (big ? 0 : 5 * dpr));
+    ctx.lineTo(gx, gy - (big ? 40 : 5) * dpr);
+    ctx.stroke();
+    if (big) {
+      const top = gy - 40 * dpr;
+      ctx.fillStyle = m === 0 ? C.ink : C.muscle;
+      ctx.beginPath();
+      ctx.moveTo(gx, top);
+      ctx.lineTo(gx + 14 * dpr, top + 5 * dpr);
+      ctx.lineTo(gx, top + 10 * dpr);
+      ctx.closePath();
+      ctx.fill();
+      // label sits in the soil under the stake, clear of the creatures
+      ctx.fillStyle = C.ink;
+      ctx.font = handFont(13, dpr, 700);
+      ctx.textAlign = 'center';
+      ctx.fillText(m === 0 ? 'start' : `${m} m`, gx, gy + 22 * dpr);
+      ctx.textAlign = 'left';
+    }
+  }
 
   // jump: the best height reached so far in this replay
   if (r && r.task === 'jump' && r.peak > 0.02) {
-    const y = sy(r.peak);
-    ctx.strokeStyle = 'rgba(38, 50, 63, 0.35)';
-    ctx.setLineDash([6 * dpr, 6 * dpr]);
-    ctx.lineWidth = dpr;
+    const y = sy(r.peak + terrain.height(r.main.centroidX()));
+    ctx.strokeStyle = C.muscle;
+    ctx.setLineDash([8 * dpr, 6 * dpr]);
+    ctx.lineWidth = 1.5 * dpr;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(W, y);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#26323f';
-    ctx.font = `${13 * dpr}px "Atkinson Hyperlegible", sans-serif`;
-    ctx.fillText(`highest: ${r.peak.toFixed(2)} m off the ground`, 12 * dpr, y - 6 * dpr);
+    ctx.fillStyle = C.muscleDeep;
+    ctx.font = handFont(13, dpr, 700);
+    ctx.textAlign = 'right';
+    ctx.fillText(`highest so far: ${r.peak.toFixed(2)} m off the ground`, W - 14 * dpr, y - 7 * dpr);
+    ctx.textAlign = 'left';
   }
-
-  // ground
-  const x0 = state.camX - originX / ppm;
-  const x1 = state.camX + (W - originX) / ppm;
-  ctx.beginPath();
-  ctx.moveTo(0, H);
-  for (let px = 0; px <= W + 4; px += 4) {
-    const x = x0 + (px / W) * (x1 - x0);
-    ctx.lineTo(px, sy(terrain.height(x)));
-  }
-  ctx.lineTo(W, H);
-  ctx.closePath();
-  ctx.fillStyle = '#c9a46a';
-  ctx.fill();
-  ctx.strokeStyle = '#7d5f33';
-  ctx.lineWidth = 2 * dpr;
-  ctx.beginPath();
-  for (let px = 0; px <= W + 4; px += 4) {
-    const x = x0 + (px / W) * (x1 - x0);
-    const y = sy(terrain.height(x));
-    if (px === 0) ctx.moveTo(px, y);
-    else ctx.lineTo(px, y);
-  }
-  ctx.stroke();
-
-  // distance stakes
-  ctx.font = `${12 * dpr}px "Atkinson Hyperlegible", sans-serif`;
-  ctx.textAlign = 'center';
-  for (let m = Math.ceil(x0); m <= x1; m++) {
-    const gx = sx(m);
-    const gy = sy(terrain.height(m));
-    const big = m % 5 === 0;
-    ctx.strokeStyle = big ? '#26323f' : 'rgba(38, 50, 63, 0.45)';
-    ctx.lineWidth = (big ? 2 : 1) * dpr;
-    ctx.beginPath();
-    ctx.moveTo(gx, gy);
-    ctx.lineTo(gx, gy - (big ? 26 : 8) * dpr);
-    ctx.stroke();
-    if (big) {
-      ctx.fillStyle = '#26323f';
-      ctx.fillText(m === 0 ? 'start' : `${m} m`, gx, gy - 31 * dpr);
-    }
-  }
-  ctx.textAlign = 'left';
 
   if (!r) return;
-  const ghosts = $('ghosts').checked;
-  for (let k = r.sims.length - 1; k >= 0; k--) {
-    if (k > 0 && !ghosts) continue;
-    drawCreature(ctx, r.sims[k], sx, sy, ppm, dpr, k === 0);
+  if ($('ghosts').checked) {
+    for (let k = r.sims.length - 1; k >= 1; k--) drawGhost(ctx, r.sims[k], sx, sy, dpr);
+  }
+  drawCreature(ctx, r.main, sx, sy, ppm, dpr);
+  drawNameTag(ctx, r.main, sx, sy, dpr);
+}
+
+function drawGhost(ctx, sim, sx, sy, dpr) {
+  ctx.strokeStyle = C.pencil;
+  ctx.lineWidth = 1.5 * dpr;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let j = 0; j < sim.m; j++) {
+    ctx.moveTo(sx(sim.x[sim.ea[j]]), sy(sim.y[sim.ea[j]]));
+    ctx.lineTo(sx(sim.x[sim.eb[j]]), sy(sim.y[sim.eb[j]]));
+  }
+  ctx.stroke();
+}
+
+function drawCreature(ctx, sim, sx, sy, ppm, dpr) {
+  const g = sim.genome;
+  const seg = (j) => {
+    ctx.beginPath();
+    ctx.moveTo(sx(sim.x[sim.ea[j]]), sy(sim.y[sim.ea[j]]));
+    ctx.lineTo(sx(sim.x[sim.eb[j]]), sy(sim.y[sim.eb[j]]));
+  };
+  ctx.lineCap = 'round';
+  const outline = 2 * dpr;
+  // muscles first, under the bones; a contracting muscle bulges
+  for (let j = 0; j < sim.m; j++) {
+    if (!sim.isMuscle[j]) continue;
+    const squeeze = Math.max(0, Math.min(1, 0.5 - 0.5 * sim.activation[j]));
+    const w = Math.max(4 * dpr, (0.04 + 0.05 * squeeze) * ppm);
+    seg(j);
+    ctx.strokeStyle = C.muscleDeep;
+    ctx.lineWidth = w + outline;
+    ctx.stroke();
+    ctx.strokeStyle = C.muscle;
+    ctx.lineWidth = w;
+    ctx.stroke();
+    // a pale fibre down the middle so a muscle reads as tissue, not a pipe
+    ctx.strokeStyle = 'rgba(255, 210, 200, 0.45)';
+    ctx.lineWidth = Math.max(1, w * 0.18);
+    ctx.stroke();
+  }
+  for (let j = 0; j < sim.m; j++) {
+    if (sim.isMuscle[j]) continue;
+    const w = Math.max(4 * dpr, 0.035 * ppm);
+    seg(j);
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = w + outline;
+    ctx.stroke();
+    ctx.strokeStyle = C.bone;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  // joints: the ring's colour is the lineage; a joint gripping the ground fills with ink
+  const rad = Math.max(4 * dpr, 0.045 * ppm);
+  for (let i = 0; i < sim.n; i++) {
+    ctx.beginPath();
+    ctx.arc(sx(sim.x[i]), sy(sim.y[i]), rad, 0, 2 * Math.PI);
+    ctx.fillStyle = sim.contact[i] ? C.ink : C.bone;
+    ctx.fill();
+    ctx.lineWidth = outline;
+    ctx.strokeStyle = C.ink;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(sx(sim.x[i]), sy(sim.y[i]), rad * 0.45, 0, 2 * Math.PI);
+    ctx.fillStyle = hsl(g.hue, 55, 45);
+    ctx.fill();
   }
 }
 
-function drawCreature(ctx, sim, sx, sy, ppm, dpr, isMain) {
-  const g = sim.genome;
-  const alpha = isMain ? 1 : 0.16;
-  ctx.lineCap = 'round';
-  for (let j = 0; j < sim.m; j++) {
-    const a = sim.ea[j];
-    const b = sim.eb[j];
-    ctx.beginPath();
-    ctx.moveTo(sx(sim.x[a]), sy(sim.y[a]));
-    ctx.lineTo(sx(sim.x[b]), sy(sim.y[b]));
-    if (sim.isMuscle[j]) {
-      // a contracting muscle bulges: thicker and darker
-      const squeeze = Math.max(0, Math.min(1, 0.5 - 0.5 * sim.activation[j]));
-      ctx.strokeStyle = hsl(g.hue, 62, 62 - 18 * squeeze, alpha);
-      ctx.lineWidth = Math.max(2 * dpr, (0.035 + 0.045 * squeeze) * ppm);
-    } else {
-      ctx.strokeStyle = `rgba(38, 50, 63, ${alpha})`;
-      ctx.lineWidth = Math.max(1.5 * dpr, 0.022 * ppm);
-    }
-    ctx.stroke();
-  }
+function drawNameTag(ctx, sim, sx, sy, dpr) {
+  let top = -Infinity;
+  let cx = 0;
   for (let i = 0; i < sim.n; i++) {
-    ctx.beginPath();
-    ctx.arc(sx(sim.x[i]), sy(sim.y[i]), Math.max(3 * dpr, 0.04 * ppm), 0, 2 * Math.PI);
-    // grippy feet are darker
-    ctx.fillStyle = hsl(g.hue, 35, 52 - 32 * g.nodes[i].friction, alpha);
-    ctx.fill();
+    top = Math.max(top, sim.y[i]);
+    cx += sim.x[i] / sim.n;
   }
+  const x = sx(cx);
+  const y = sy(top) - 22 * dpr;
+  ctx.strokeStyle = C.inkSoft;
+  ctx.lineWidth = dpr;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 4 * dpr);
+  ctx.lineTo(x, y + 14 * dpr);
+  ctx.stroke();
+  ctx.font = handFont(14, dpr, 700);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = C.ink;
+  ctx.fillText(sim.genome.name, x, y);
+  ctx.textAlign = 'left';
 }
 
 function caption() {
@@ -313,27 +433,31 @@ function drawChart() {
   const padB = 28 * dpr;
   const padT = 10 * dpr;
   const padR = 10 * dpr;
-  ctx.font = `${12 * dpr}px "Atkinson Hyperlegible", sans-serif`;
-  ctx.fillStyle = '#5b6877';
+  ctx.font = handFont(12, dpr, 500);
+  ctx.fillStyle = C.inkSoft;
   if (hist.length === 0) {
     ctx.fillText('Scores appear here once the first generation is done.', padL, H / 2);
     return;
   }
   const ys = hist.flatMap((h) => [h.best, Math.max(h.median, -1)]);
-  const lo = Math.min(0, ...ys);
-  const hi = Math.max(...ys) * 1.05 || 1;
+  const lo0 = Math.min(0, ...ys);
+  // round tick spacing (1, 2 or 5 times a power of ten) and a top that lands on a tick
+  const raw = (Math.max(...ys) - lo0) / 5 || 0.2;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const tick = [1, 2, 5, 10].map((f) => f * mag).find((t) => t >= raw);
+  const lo = Math.floor(lo0 / tick) * tick;
+  const hi = lo + Math.max(1, Math.ceil((Math.max(...ys) - lo) / tick)) * tick;
   const n = Math.max(hist.length - 1, 1);
   const px = (i) => padL + (i / n) * (W - padL - padR);
   const py = (v) => H - padB - ((v - lo) / (hi - lo)) * (H - padB - padT);
-  ctx.strokeStyle = '#cfd8da';
+  ctx.strokeStyle = C.gridMajor;
   ctx.lineWidth = dpr;
-  for (let k = 0; k <= 4; k++) {
-    const v = lo + ((hi - lo) * k) / 4;
+  for (let v = lo; v <= hi + 1e-9; v += tick) {
     ctx.beginPath();
     ctx.moveTo(padL, py(v));
     ctx.lineTo(W - padR, py(v));
     ctx.stroke();
-    ctx.fillText(`${v.toFixed(hi - lo < 4 ? 1 : 0)} ${unit}`, 2 * dpr, py(v) + 4 * dpr);
+    ctx.fillText(`${v.toFixed(tick < 1 ? (tick < 0.1 ? 2 : 1) : 0)} ${unit}`, 2 * dpr, py(v) + 4 * dpr);
   }
   ctx.fillText('generation', padL, H - 6 * dpr);
   ctx.textAlign = 'right';
@@ -350,8 +474,8 @@ function drawChart() {
     });
     ctx.stroke();
   };
-  line('median', '#9aa8b4', 1.5);
-  line('best', '#26323f', 2.5);
+  line('median', '#8b97a6', 1.5);
+  line('best', C.muscle, 2.5);
 }
 
 // ---------- record holders and saved creatures
@@ -364,7 +488,7 @@ function creatureItem({ genome, title, score, unit, onPlay, extra = [] }) {
   play.genome = genome;
   const dot = document.createElement('span');
   dot.className = 'dot';
-  dot.style.background = hsl(genome.hue, 60, 50);
+  dot.style.background = hsl(genome.hue, 55, 45);
   const who = document.createElement('span');
   who.className = 'who';
   who.textContent = title;
@@ -486,6 +610,7 @@ for (const el of document.querySelectorAll('input[name="task"], #sensors, #struc
   el.addEventListener('change', reset);
 }
 window.addEventListener('resize', drawChart);
+document.fonts?.ready.then(drawChart);
 
 reset();
 renderSaved();
