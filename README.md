@@ -2,9 +2,11 @@
 
 Little 2D creatures made of joints, rigid bones and springy muscles, each run by a tiny neural network, evolve to walk, cross hills and jump. Everything runs in the browser in plain JavaScript, with no libraries and no build step.
 
+**Play it: https://cadenap210.github.io/evolving_creatures/**
+
 ![the app](results/app.jpg)
 
-*Generation 43 of a walking run. The record holder is drawn solid, and the 40 best creatures of its generation are drawn faintly behind it, all replaying the same 15 seconds.*
+*Generation 242 of a walking run, near the end of its 15 seconds. The leader is drawn solid, and the other 39 of its generation's top 40 are faint pencil lines behind it, all replaying the same 15 seconds.*
 
 ## Play with it
 
