@@ -1,0 +1,13 @@
+{
+  "name": "evolving-creatures",
+  "version": "0.1.0",
+  "description": "Creatures made of bones, muscles and a small neural network evolve to walk, climb hills and jump, in the browser",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "experiments": "node experiments/run.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": { "node": ">=20" }
+}

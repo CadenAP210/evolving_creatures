@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Evolving creatures</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="web/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <h1>Evolving creatures</h1>
+    <p class="lede">Each creature is a handful of bones, some muscles and a tiny brain. Pick a goal and watch a population of them get better at it, one generation at a time.</p>
+  </header>
+
+  <main>
+    <section class="stage" aria-label="Replay of the latest generation">
+      <canvas id="world"></canvas>
+      <div class="caption" id="caption" aria-live="polite">Press Evolve to start.</div>
+      <div class="replay-controls">
+        <button id="evolve" class="primary">Evolve</button>
+        <label>Replay speed
+          <select id="speed">
+            <option value="1">1×</option>
+            <option value="2" selected>2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="ghosts" checked> Show the whole generation</label>
+      </div>
+    </section>
+
+    <section class="panel setup" aria-labelledby="setup-h">
+      <h2 id="setup-h">Experiment</h2>
+      <fieldset class="tasks">
+        <legend>Goal</legend>
+        <label><input type="radio" name="task" value="walk" checked> Walk as far as possible</label>
+        <label><input type="radio" name="task" value="hills"> Cross rolling hills</label>
+        <label><input type="radio" name="task" value="jump"> Jump as high as possible</label>
+      </fieldset>
+      <label>Population <input type="number" id="pop" min="20" max="500" step="10" value="150"></label>
+      <label>Random seed <input type="number" id="seed" min="1" step="1" value="1"></label>
+      <label class="check"><input type="checkbox" id="sensors" checked> Brains can feel (touch, tilt, speed)</label>
+      <label class="check"><input type="checkbox" id="structural" checked> Bodies can evolve</label>
+      <button id="reset">Start over with these settings</button>
+      <p class="hint">Changing these starts a new population from scratch.</p>
+    </section>
+
+    <section class="panel progress" aria-labelledby="progress-h">
+      <h2 id="progress-h">Progress</h2>
+      <canvas id="chart" aria-label="Best and median score per generation" role="img"></canvas>
+      <p class="legend"><span class="swatch best"></span> best <span class="swatch median"></span> median of the generation</p>
+    </section>
+
+    <section class="panel records" aria-labelledby="records-h">
+      <h2 id="records-h">Record holders</h2>
+      <p class="hint" id="records-empty">Each new record appears here. Select one to replay it.</p>
+      <ol id="records" class="creature-list"></ol>
+      <h2>Saved creatures</h2>
+      <div class="row">
+        <button id="save">Save the creature on screen</button>
+        <button id="import">Import</button>
+        <input type="file" id="import-file" accept="application/json" hidden>
+      </div>
+      <ol id="saved" class="creature-list"></ol>
+    </section>
+  </main>
+
+  <footer>
+    <p>Muscles are springs with a force limit; bones are rigid. Brains are 8-neuron networks fed by a clock, a touch sensor on every joint, body tilt and speed. Source and experiments on <a href="https://github.com/CadenAP210/evolving_creatures">GitHub</a>.</p>
+  </footer>
+  <script type="module" src="web/app.js"></script>
+</body>
+</html>
