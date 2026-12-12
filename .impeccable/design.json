@@ -1,0 +1,140 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-12T18:57:10.719813+00:00",
+ "title": "Design System: Evolving creatures",
+ "extensions": {
+  "colorMeta": {
+   "accent-green": {
+    "role": "primary",
+    "displayName": "Signal Green",
+    "canonical": "#3fb950",
+    "tonalRamp": [
+     "#04260f",
+     "#0b3d1a",
+     "#145a27",
+     "#1f7a35",
+     "#2e9a44",
+     "#3fb950",
+     "#7ee2a0",
+     "#d2f8dc"
+    ]
+   },
+   "median-blue": {
+    "role": "secondary",
+    "displayName": "Median Blue",
+    "canonical": "#6ca4f8"
+   },
+   "muscle-coral": {
+    "role": "tertiary",
+    "displayName": "Muscle Coral",
+    "canonical": "#f2755f"
+   },
+   "bg": {
+    "role": "neutral",
+    "displayName": "Stage Black",
+    "canonical": "#0d1117",
+    "tonalRamp": [
+     "#0d1117",
+     "#151b23",
+     "#1c232d",
+     "#262e39",
+     "#353f4c",
+     "#808b99",
+     "#c9d1d9",
+     "#e6edf3"
+    ]
+   }
+  },
+  "shadows": [
+   {
+    "name": "segment-lift",
+    "value": "0 1px 2px rgba(0,0,0,0.4)",
+    "purpose": "Selected segment in a segmented control."
+   }
+  ],
+  "motion": [
+   {
+    "name": "control-ease",
+    "value": "120ms ease-out",
+    "purpose": "Button and switch colour changes."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "stack",
+    "value": "1000px"
+   },
+   {
+    "name": "narrow",
+    "value": "560px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Primary Button",
+   "kind": "button",
+   "refersTo": "button-primary",
+   "description": "Evolve; the one primary action.",
+   "html": "<button class=\"ds-btn-primary\">Evolve</button>",
+   "css": ".ds-btn-primary{background:#3fb950;color:#04260f;border:0;border-radius:6px;padding:9px 18px;font:600 14px system-ui,sans-serif;cursor:pointer;transition:background-color 120ms ease-out}.ds-btn-primary:hover{background:#56d364}.ds-btn-primary:focus-visible{outline:2px solid #6ca4f8;outline-offset:2px}.ds-btn-primary:active{transform:translateY(1px)}"
+  },
+  {
+   "name": "Quiet Button",
+   "kind": "button",
+   "refersTo": "button-quiet",
+   "description": "Secondary actions.",
+   "html": "<button class=\"ds-btn-quiet\">Save this creature</button>",
+   "css": ".ds-btn-quiet{background:#1c232d;color:#e6edf3;border:1px solid #353f4c;border-radius:6px;padding:6px 12px;font:500 14px system-ui,sans-serif;cursor:pointer}.ds-btn-quiet:hover{background:#242c37;border-color:#45505e}.ds-btn-quiet:focus-visible{outline:2px solid #6ca4f8;outline-offset:2px}"
+  },
+  {
+   "name": "Segmented Control",
+   "kind": "chip",
+   "refersTo": "segmented",
+   "description": "Goal and replay speed.",
+   "html": "<div class=\"ds-seg\"><button class=\"on\">Walk</button><button>Hills</button><button>Jump</button></div>",
+   "css": ".ds-seg{display:inline-flex;padding:3px;border:1px solid #353f4c;border-radius:6px;background:#0d1117}.ds-seg button{border:0;background:none;color:#8b96a3;padding:5px 14px;border-radius:4px;font:500 14px system-ui,sans-serif;cursor:pointer}.ds-seg button:hover{color:#e6edf3}.ds-seg button.on{background:#1c232d;color:#e6edf3;box-shadow:0 1px 2px rgba(0,0,0,.4)}.ds-seg button:focus-visible{outline:2px solid #6ca4f8}"
+  },
+  {
+   "name": "Number Input",
+   "kind": "input",
+   "refersTo": "input-number",
+   "description": "Population and seed.",
+   "html": "<input class=\"ds-num\" type=\"number\" value=\"150\">",
+   "css": ".ds-num{width:96px;padding:5px 8px;border:1px solid #353f4c;border-radius:6px;background:#0d1117;color:#e6edf3;font:14px system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:right}.ds-num:hover{border-color:#45505e}.ds-num:focus-visible{outline:2px solid #6ca4f8;outline-offset:2px}"
+  },
+  {
+   "name": "Record Row",
+   "kind": "custom",
+   "description": "A record holder you can replay.",
+   "html": "<button class=\"ds-row\"><span class=\"d\"></span><span>Wita <small>gen 38</small></span><span class=\"s\">23.47 m</span></button>",
+   "css": ".ds-row{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;width:320px;padding:6px 8px;border:1px solid transparent;border-radius:6px;background:none;color:#e6edf3;font:14px system-ui,sans-serif;text-align:left;cursor:pointer}.ds-row:hover{background:#1c232d}.ds-row:focus-visible{outline:2px solid #6ca4f8}.ds-row .d{width:10px;height:10px;border-radius:50%;background:#c04ba0}.ds-row small,.ds-row .s{color:#8b96a3;font-size:12px;font-variant-numeric:tabular-nums}"
+  }
+ ],
+ "narrative": {
+  "northStar": "The Instrument Bench",
+  "overview": "The page is a workbench for one experiment. The simulation stage is the largest and darkest surface; everything else is a quiet instrument around it: a top bar with the goal and the one primary action, an inspector column of panes, and a slim replay bar. The craft bar is Observable and Chrome DevTools: precise, dense, labelled, nothing decorative. Colour carries data, not mood.\n\nThe previous themed looks (graph paper and ink, a field-guide plate) were rejected in favour of the category standard executed carefully.",
+  "keyCharacteristics": [
+   "One saturated colour, green, and it always means \"best\" or \"go\".",
+   "Numbers are tabular and live; every number on screen is computed.",
+   "Panes separated by hairlines, never cards."
+  ],
+  "rules": [
+   {
+    "name": "The Green Means Best Rule",
+    "body": "Green appears only for the primary action, the best series and success states; never decoration.",
+    "section": "colors"
+   }
+  ],
+  "dos": [
+   "Do keep the stage the largest surface and the first thing the eye lands on.",
+   "Do use tabular figures for every live number.",
+   "Do separate panes with 1px hairlines (#262e39)."
+  ],
+  "donts": [
+   "Don't add cards, gradients or glows around panes.",
+   "Don't use green for anything that isn't best, go or on.",
+   "Don't use a monospace face as decoration; the system face with tabular figures carries the data."
+  ]
+ }
+}
